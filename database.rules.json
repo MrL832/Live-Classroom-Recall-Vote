@@ -19,9 +19,6 @@
           ".read": true,
           ".write": true,
           "$studentId": {
-            "name": {
-              ".validate": "!newData.exists() || (newData.isString() && newData.val().length <= 24)"
-            },
             "answers": {
               "$qId": {
                 ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 25"

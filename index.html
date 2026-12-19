@@ -92,27 +92,9 @@
     padding: 20px;
     box-shadow: 0 1px 3px rgba(15,23,42,.06);
   }
-  .join-title { margin: 0 0 6px; font-size: 1.4rem; }
   .muted { color: var(--muted); }
   .tiny { font-size: .85rem; }
-  .field-label {
-    display: block;
-    font-weight: 700;
-    font-size: .9rem;
-    margin: 16px 0 6px;
-  }
-  .text-input {
-    width: 100%;
-    font-size: 1.1rem;
-    padding: 14px 14px;
-    border: 2px solid var(--line);
-    border-radius: 12px;
-    background: #fff;
-    color: var(--ink);
-  }
-  .text-input:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 4px rgba(29,78,216,.15); }
 
-  .join-actions { display: flex; gap: 10px; margin-top: 16px; flex-wrap: wrap; }
   .btn {
     font-family: inherit;
     font-size: 1.05rem;
@@ -225,17 +207,6 @@
   <div id="closedBanner" class="banner closed" hidden>Voting is closed. Thanks for taking part!</div>
 
   <main class="wrap">
-    <section id="joinPanel" class="card">
-      <h1 class="join-title">Join the class vote</h1>
-      <p class="muted">No login or email needed. Type a first name or nickname, or jump straight in anonymously.</p>
-      <label class="field-label" for="nameInput">First name / nickname (optional)</label>
-      <input id="nameInput" class="text-input" maxlength="24" autocomplete="off" placeholder="e.g. Sam" aria-label="First name or nickname">
-      <div class="join-actions">
-        <button id="joinBtn" class="btn btn-primary btn-lg">Join</button>
-        <button id="anonymousBtn" class="btn btn-ghost btn-lg">Join anonymously</button>
-      </div>
-    </section>
-
     <section id="waitingPanel" class="card" hidden>
       <div class="spinner" aria-hidden="true"></div>
       <h2 style="margin:0 0 6px">Waiting for the teacher…</h2>
@@ -267,16 +238,12 @@
       closedBanner: $("closedBanner"),
       roomBadge: $("roomBadge"),
       objectiveText: $("objectiveText"),
-      joinPanel: $("joinPanel"),
       waitingPanel: $("waitingPanel"),
       questionPanel: $("questionPanel"),
       progressText: $("progressText"),
       progressDots: $("progressDots"),
       questionsWrap: $("questionsWrap"),
       doneBanner: $("doneBanner"),
-      nameInput: $("nameInput"),
-      joinBtn: $("joinBtn"),
-      anonymousBtn: $("anonymousBtn"),
       fatal: $("fatal"),
       toast: $("toast"),
     };
@@ -286,8 +253,6 @@
 
     let db = null;
     let studentId = null;
-    let studentName = "";
-    let joined = false;
     let questions = [];
     let myAnswers = {};
     let votingOpen = true;
@@ -312,7 +277,6 @@
       const p = document.createElement("p");
       p.textContent = detail || "";
       els.fatal.append(h, p);
-      els.joinPanel.hidden = true;
       els.waitingPanel.hidden = true;
       els.questionPanel.hidden = true;
     }
@@ -345,7 +309,6 @@
       els.setupBanner.hidden = false;
       els.setupBanner.textContent =
         "Setup needed: open firebase-config.js and paste your Firebase credentials. See README.md for the 5-minute guide.";
-      els.joinPanel.hidden = true;
     } else {
       start();
     }
@@ -359,14 +322,6 @@
       }
 
       studentId = getStudentId();
-      studentName = localStorage.getItem("lc_name_" + room) || "";
-      els.nameInput.value = studentName;
-
-      els.joinBtn.addEventListener("click", () => join(false));
-      els.anonymousBtn.addEventListener("click", () => join(true));
-      els.nameInput.addEventListener("keydown", (e) => {
-        if (e.key === "Enter") join(false);
-      });
 
       const onErr = (e) =>
         showFatal("Connection problem", "Check that your Realtime Database rules are applied. " + String((e && e.message) || e));
@@ -398,25 +353,12 @@
       }, onErr);
     }
 
-    function join(anonymous) {
-      joined = true;
-      studentName = anonymous ? "" : els.nameInput.value.trim().slice(0, 24);
-      localStorage.setItem("lc_name_" + room, studentName);
-      render();
-      update(ref(db, `rooms/${room}/responses/${studentId}`), {
-        name: studentName,
-        joinedAt: Date.now(),
-        updatedAt: Date.now(),
-      }).catch(() => {});
-    }
-
     async function answer(qIndex, optionIndex) {
-      if (!joined || !votingOpen) return;
+      if (!votingOpen) return;
       myAnswers[qIndex] = optionIndex;
       render();
       try {
         await update(ref(db, `rooms/${room}/responses/${studentId}`), {
-          name: studentName,
           updatedAt: Date.now(),
           [`answers/q${qIndex}`]: optionIndex,
         });
@@ -427,14 +369,12 @@
 
     function render() {
       const hasQuestions = questions.length > 0;
-      const showVotes = joined && hasQuestions;
 
-      els.joinPanel.hidden = joined;
-      els.waitingPanel.hidden = !(joined && !hasQuestions);
-      els.questionPanel.hidden = !showVotes;
-      els.closedBanner.hidden = !(showVotes && !votingOpen);
+      els.waitingPanel.hidden = hasQuestions;
+      els.questionPanel.hidden = !hasQuestions;
+      els.closedBanner.hidden = !(hasQuestions && !votingOpen);
 
-      if (!showVotes) return;
+      if (!hasQuestions) return;
 
       const answered = questions.reduce((n, _q, i) => n + (myAnswers[i] !== undefined ? 1 : 0), 0);
       els.progressText.textContent = answered + " of " + questions.length + " answered";

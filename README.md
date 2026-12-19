@@ -107,8 +107,8 @@ Authentication and tighten `rooms/$roomId` to signed-in users.
 ### Student view — `index.html`
 
 - Shows the **Lesson Objective** in a crisp, high-contrast banner at the top.
-- Asks for an **optional** first name / nickname, or lets students **join anonymously**.
-  Nothing is required — no login or email.
+- **Completely anonymous** — students start straight on the question queue. No name,
+  nickname, login, or email is ever collected.
 - Presents a **self-paced queue** of the active questions with no countdown timer, so
   latecomers can join silently at any time.
 - Big **tap-to-select A / B / C / D** buttons with instant confirmation
@@ -132,10 +132,10 @@ Authentication and tighten `rooms/$roomId` to signed-in users.
   - **Show results** — animated, high-contrast horizontal bar chart with count and
     percentage per option.
   - **Reveal answer** — highlights the correct option in green while keeping counts visible.
-  - **Live answer list** — off by default for projector safety; shows incoming answers
-    and nicknames when toggled on.
+  - **Live answer list** — off by default for projector safety; shows each incoming
+    answer's question number, chosen option (A/B/C/D), and timestamp when toggled on.
   - **Close voting** — locks student submission cleanly.
-  - **Export CSV** — downloads the session's responses for quick review.
+  - **Export CSV** — downloads the session's anonymous responses for quick review.
 - A persistent **Room / Join URL** badge sits in the bottom-right corner for latecomers.
 
 ### The fixed "Today's Lesson" room
@@ -182,9 +182,11 @@ Imported questions use this shape:
 
 ## Notes & tips
 
-- **No student accounts.** Answers are stored keyed by a random ID kept in the browser's
-  `localStorage`, plus the optional nickname. Clearing browser storage starts a fresh identity.
-- **Safe text everywhere.** All displayed text (nicknames, questions, options) is inserted
+- **Strictly anonymous.** No names or nicknames are ever collected or stored. Each
+  response holds only the selected option index/letter and a timestamp, keyed to a random
+  ID kept in the browser's `localStorage`. Clearing browser storage just starts a fresh
+  anonymous identity.
+- **Safe text everywhere.** All displayed text (questions, options) is inserted
   with `textContent`, so pasted HTML can't be injected into the page.
 - **Reset a room** by publishing a new lesson (previous responses are cleared), or clear
   the `responses` node for the room in the Firebase console.

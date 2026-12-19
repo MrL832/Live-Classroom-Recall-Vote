@@ -183,7 +183,8 @@
     display: inline-flex; align-items: center; gap: 8px;
     background: #f3f5fa; border: 1px solid var(--line); border-radius: 999px; padding: 5px 6px 5px 12px;
   }
-  .answer-name { font-weight: 600; }
+  .answer-q { font-weight: 700; }
+  .answer-time { color: var(--muted); font-variant-numeric: tabular-nums; font-size: .85rem; }
   .answer-letter {
     width: 24px; height: 24px; display: inline-flex; align-items: center; justify-content: center;
     background: var(--primary); color: #fff; border-radius: 50%; font-weight: 800; font-size: .8rem;
@@ -328,7 +329,7 @@
         <div class="card">
           <h2 class="card-title">Export</h2>
           <button id="exportBtn" class="btn btn-ghost btn-sm" type="button">Export CSV</button>
-          <p class="muted tiny">Downloads this session's answers, including nicknames and correctness.</p>
+          <p class="muted tiny">Downloads this session's anonymous answers and correctness.</p>
         </div>
       </section>
     </main>
@@ -935,13 +936,13 @@
       if (!q) return;
 
       const rows = [];
-      Object.entries(responses).forEach(([, r]) => {
+      Object.values(responses).forEach((r) => {
         if (!r || !r.answers) return;
         const v = r.answers["q" + selectedQ];
         if (v === undefined) return;
-        rows.push({ name: ((r.name || "").trim()) || "Anonymous", oi: Number(v) });
+        rows.push({ qn: selectedQ + 1, oi: Number(v), ts: Number(r.updatedAt) || 0 });
       });
-      rows.sort((a, b) => a.name.localeCompare(b.name));
+      rows.sort((a, b) => a.ts - b.ts);
 
       if (!rows.length) {
         const p = document.createElement("p");
@@ -953,13 +954,16 @@
       rows.forEach((r) => {
         const el = document.createElement("div");
         el.className = "answer-row";
-        const name = document.createElement("span");
-        name.className = "answer-name";
-        name.textContent = r.name;
+        const qn = document.createElement("span");
+        qn.className = "answer-q";
+        qn.textContent = "Q" + r.qn;
         const ltr = document.createElement("span");
         ltr.className = "answer-letter";
         ltr.textContent = letter(r.oi);
-        el.append(name, ltr);
+        const time = document.createElement("span");
+        time.className = "answer-time";
+        time.textContent = r.ts ? new Date(r.ts).toLocaleTimeString() : "";
+        el.append(qn, ltr, time);
         els.answersWrap.appendChild(el);
       });
     }
@@ -971,17 +975,16 @@
 
     function exportCSV() {
       if (!publishedQuestions.length) { toast("Nothing to export yet."); return; }
-      const lines = [["Student", "Student ID", "Question #", "Question", "Response", "Response text", "Correct?"].map(csvCell).join(",")];
+      const lines = [["Student ID", "Question #", "Question", "Response", "Response text", "Correct?"].map(csvCell).join(",")];
 
       Object.entries(responses).forEach(([sid, r]) => {
-        const name = ((r && r.name) || "").trim() || "Anonymous";
         publishedQuestions.forEach((q, i) => {
           const v = r && r.answers ? r.answers["q" + i] : undefined;
           const oi = v === undefined ? -1 : Number(v);
           const ltr = oi >= 0 ? letter(oi) : "";
           const text = oi >= 0 && q.options[oi] !== undefined ? q.options[oi] : "";
           lines.push([
-            name, sid, i + 1, cleanText(q.question), ltr, text, oi === q.correctIndex ? "Yes" : "No",
+            sid, i + 1, cleanText(q.question), ltr, text, oi === q.correctIndex ? "Yes" : "No",
           ].map(csvCell).join(","));
         });
       });
