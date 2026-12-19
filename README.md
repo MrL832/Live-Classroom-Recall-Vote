@@ -1,15 +1,15 @@
 # Live Classroom Recall Vote
 
 A standalone, zero-login live voting web app for the classroom. Students open a link
-(no accounts, no email) and tap A/B/C/D on a self-paced queue of questions. The teacher
-hosts from a separate page, publishes the lesson objective and questions, and controls
-live results on the projector.
+(no accounts, no email) and tap A/B/C/D on a self-paced queue of questions — **completely
+anonymously**. The teacher hosts from a separate page, publishes the lesson objective and
+questions, and controls live results on the projector.
 
 It runs entirely in the browser: **GitHub Pages for hosting + Firebase Realtime Database
 for live data**. There is no backend server, no build step, and no frameworks.
 
 ```
-index.html            Student join / vote view
+index.html            Student vote view (anonymous, no login)
 host.html             Teacher host view (PIN-gated)
 firebase-config.js    Paste your Firebase credentials here (the only file to edit)
 database.rules.json   Realtime Database security rules template
@@ -103,6 +103,18 @@ Authentication and tighten `rooms/$roomId` to signed-in users.
 ---
 
 ## Using the app
+
+### A typical lesson
+
+1. Open `host.html`, enter the PIN, and keep the default room (**`today`**) or type your own.
+2. Type the **lesson objective** and add questions — use the **quick-write editor** or
+   **import JSON** (paste, upload a `.json` file, or fetch a public URL).
+3. Click **Publish / Start lesson** and confirm. This clears any previous responses.
+4. Push the **join URL** (shown in the corner badge) to students through
+   **classroom.cloud** or **Microsoft Teams**. They can start answering immediately.
+5. Watch the **response counter** while voting is open, then flip on **Show results** and
+   **Reveal answer** when you're ready to discuss as a class.
+6. Toggle **Close voting** when you move on, and **Export CSV** afterwards for a quick review.
 
 ### Student view — `index.html`
 
