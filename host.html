@@ -1,0 +1,1003 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>Class Vote — Host</title>
+<style>
+  :root {
+    --bg: #eef1f7;
+    --card: #ffffff;
+    --ink: #0b1220;
+    --muted: #5a6478;
+    --line: #d6dce8;
+    --primary: #1d4ed8;
+    --primary-ink: #ffffff;
+    --ok: #15803d;
+    --ok-bg: #dcfce7;
+    --warn: #b45309;
+    --danger: #b91c1c;
+    --danger-bg: #fef2f2;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    font-size: 16px;
+    line-height: 1.45;
+  }
+  [hidden] { display: none !important; }
+
+  /* ---- PIN gate ---- */
+  .pin-gate {
+    position: fixed; inset: 0; z-index: 100;
+    background: #0b1220;
+    display: flex; align-items: center; justify-content: center;
+    padding: 20px;
+  }
+  .pin-card {
+    background: #fff; border-radius: 18px; padding: 28px;
+    width: 100%; max-width: 380px; text-align: center;
+    box-shadow: 0 20px 50px rgba(0,0,0,.4);
+  }
+  .pin-logo { font-weight: 800; letter-spacing: .18em; text-transform: uppercase; color: var(--primary); font-size: .78rem; }
+  .pin-card h1 { margin: 8px 0 6px; font-size: 1.5rem; }
+  .error { color: var(--danger); font-weight: 700; }
+
+  /* ---- top bar ---- */
+  .topbar {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    padding: 12px 18px; background: #0b1220; color: #fff; flex-wrap: wrap;
+  }
+  .brand { font-weight: 800; }
+  .brand-sub { font-weight: 500; opacity: .7; font-size: .85rem; margin-left: 6px; }
+  .top-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .inline { display: inline-flex; align-items: center; gap: 6px; }
+  .inline label { font-size: .85rem; opacity: .85; }
+  .topbar .text-input { background: rgba(255,255,255,.1); border-color: rgba(255,255,255,.25); color: #fff; }
+  .topbar .text-input::placeholder { color: rgba(255,255,255,.6); }
+
+  /* ---- layout ---- */
+  .grid {
+    display: grid; gap: 16px; padding: 18px;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    max-width: 1280px; margin: 0 auto;
+    align-items: start;
+  }
+  @media (max-width: 900px) { .grid { grid-template-columns: 1fr; } }
+  .col { display: flex; flex-direction: column; gap: 16px; }
+
+  .card {
+    background: var(--card); border: 1px solid var(--line); border-radius: 14px;
+    padding: 18px; box-shadow: 0 1px 3px rgba(15,23,42,.05);
+  }
+  .card-title { margin: 0 0 12px; font-size: 1.05rem; }
+  .card-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; flex-wrap: wrap; }
+  .card-head .card-title { margin: 0; }
+
+  .banner { border-radius: 12px; padding: 14px 16px; margin: 16px 18px 0; font-weight: 600; }
+  .banner.setup { background: #fff7ed; border: 2px solid #fdba74; color: var(--warn); }
+
+  /* ---- forms ---- */
+  .text-input, .text-area, .select {
+    width: 100%; font-family: inherit; font-size: 1rem;
+    padding: 11px 12px; border: 2px solid var(--line); border-radius: 10px;
+    background: #fff; color: var(--ink);
+  }
+  .text-area { resize: vertical; line-height: 1.4; }
+  .text-input:focus, .text-area:focus, .select:focus {
+    outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px rgba(29,78,216,.15);
+  }
+  .text-input-sm { width: 120px; padding: 6px 10px; font-size: .9rem; }
+  .select { width: auto; min-width: 110px; padding: 6px 10px; font-size: .9rem; }
+  .field-label { display: block; font-weight: 700; font-size: .9rem; margin: 12px 0 6px; }
+  .muted { color: var(--muted); }
+  .tiny { font-size: .82rem; }
+  .hr { border: none; border-top: 1px solid var(--line); margin: 16px 0; }
+  .row { display: flex; gap: 8px; }
+  .row .text-input { flex: 1; }
+  .file-input { font-size: .9rem; }
+
+  .btn {
+    font-family: inherit; font-weight: 700; font-size: .95rem;
+    border-radius: 10px; border: 2px solid transparent; padding: 9px 14px; cursor: pointer;
+    transition: transform .04s ease, background .15s ease;
+  }
+  .btn:active { transform: translateY(1px); }
+  .btn:disabled { opacity: .5; cursor: not-allowed; }
+  .btn-sm { padding: 7px 12px; font-size: .88rem; }
+  .btn-xs { padding: 4px 9px; font-size: .8rem; }
+  .btn-lg { padding: 14px 18px; font-size: 1.05rem; }
+  .btn-block { width: 100%; }
+  .btn-primary { background: var(--primary); color: var(--primary-ink); }
+  .btn-primary:hover { background: #1741b6; }
+  .btn-ghost { background: #fff; color: var(--ink); border-color: var(--line); }
+  .btn-ghost:hover { background: #f3f5fa; }
+
+  /* ---- tabs ---- */
+  .tabs { display: flex; gap: 6px; margin-bottom: 14px; }
+  .tab {
+    font-family: inherit; font-weight: 700; font-size: .9rem;
+    background: #eef1f7; color: var(--muted); border: none; cursor: pointer;
+    padding: 8px 14px; border-radius: 999px;
+  }
+  .tab.active { background: var(--ink); color: #fff; }
+
+  /* ---- question editor ---- */
+  .editor-list { display: flex; flex-direction: column; gap: 14px; margin-bottom: 12px; }
+  .q-block { border: 1px solid var(--line); border-radius: 12px; padding: 12px; background: #fbfcfe; }
+  .q-block-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+  .q-num { font-weight: 800; font-size: .85rem; background: var(--ink); color: #fff; padding: 3px 10px; border-radius: 999px; }
+  .editor-options { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
+  .editor-option-row { display: flex; align-items: center; gap: 8px; }
+  .editor-option-row input[type="radio"] { width: 20px; height: 20px; flex: none; accent-color: var(--ok); }
+  .opt-letter {
+    flex: none; width: 34px; height: 34px;
+    display: inline-flex; align-items: center; justify-content: center;
+    border-radius: 8px; background: #eef1f7; font-weight: 800;
+  }
+  .opt-letter.small { width: 28px; height: 28px; font-size: .85rem; }
+
+  /* ---- toggles ---- */
+  .toggles { display: flex; flex-wrap: wrap; gap: 10px 22px; }
+  .switch { display: inline-flex; align-items: center; gap: 10px; cursor: pointer; font-weight: 600; font-size: .95rem; user-select: none; }
+  .switch input { position: absolute; opacity: 0; width: 0; height: 0; }
+  .switch-track {
+    width: 46px; height: 26px; border-radius: 999px; background: #c7d0e0; position: relative;
+    transition: background .15s ease; flex: none;
+  }
+  .switch-track::after {
+    content: ""; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px;
+    background: #fff; border-radius: 50%; transition: transform .15s ease;
+    box-shadow: 0 1px 2px rgba(0,0,0,.3);
+  }
+  .switch input:checked + .switch-track { background: var(--primary); }
+  .switch input:checked + .switch-track::after { transform: translateX(20px); }
+
+  /* ---- status ---- */
+  .pill { font-weight: 700; font-size: .8rem; padding: 4px 12px; border-radius: 999px; background: #eef1f7; color: var(--muted); }
+  .pill-open { background: var(--ok-bg); color: var(--ok); }
+  .pill-closed { background: #fee2e2; color: var(--danger); }
+
+  .counter { margin: 0; font-weight: 700; font-size: 1.1rem; }
+
+  /* ---- results ---- */
+  .results { display: flex; flex-direction: column; gap: 14px; }
+  .result-row.is-correct .result-label { color: var(--ok); }
+  .result-top { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; }
+  .result-label { flex: 1; font-weight: 600; overflow: hidden; text-overflow: ellipsis; }
+  .result-value { font-variant-numeric: tabular-nums; font-weight: 700; color: var(--muted); }
+  .bar-track { height: 24px; background: #eef1f7; border-radius: 999px; overflow: hidden; }
+  .bar-fill {
+    height: 100%; width: 0%; border-radius: 999px; background: var(--primary);
+    transition: width .5s cubic-bezier(.22,.61,.36,1), background .2s ease;
+  }
+  .result-row.is-correct .bar-fill { background: var(--ok); }
+
+  /* ---- answer list ---- */
+  .answers { display: flex; flex-wrap: wrap; gap: 8px; }
+  .answer-row {
+    display: inline-flex; align-items: center; gap: 8px;
+    background: #f3f5fa; border: 1px solid var(--line); border-radius: 999px; padding: 5px 6px 5px 12px;
+  }
+  .answer-name { font-weight: 600; }
+  .answer-letter {
+    width: 24px; height: 24px; display: inline-flex; align-items: center; justify-content: center;
+    background: var(--primary); color: #fff; border-radius: 50%; font-weight: 800; font-size: .8rem;
+  }
+
+  /* ---- corner badge ---- */
+  .join-badge {
+    position: fixed; right: 14px; bottom: 14px; z-index: 40;
+    background: #0b1220; color: #fff; border-radius: 12px; padding: 10px 12px;
+    box-shadow: 0 8px 24px rgba(0,0,0,.28); max-width: 320px; font-size: .82rem;
+  }
+  .join-badge-room { font-weight: 700; margin-bottom: 3px; }
+  .join-badge-url { color: #bfdbfe; word-break: break-all; margin-bottom: 8px; }
+
+  .toast {
+    position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%) translateY(10px);
+    background: #0b1220; color: #fff; padding: 12px 18px; border-radius: 999px;
+    font-weight: 700; opacity: 0; transition: opacity .2s ease, transform .2s ease;
+    pointer-events: none; z-index: 60;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+</style>
+</head>
+<body>
+  <!-- ===================== PIN GATE ===================== -->
+  <div id="pinGate" class="pin-gate" hidden>
+    <div class="pin-card">
+      <div class="pin-logo">Live Classroom Recall Vote</div>
+      <h1>Host access</h1>
+      <p class="muted tiny">Enter the teacher PIN to open the host view.</p>
+      <input id="pinInput" class="text-input" type="password" inputmode="numeric" autocomplete="off" placeholder="PIN" aria-label="Teacher PIN">
+      <p></p>
+      <button id="pinBtn" class="btn btn-primary btn-lg btn-block">Unlock</button>
+      <p id="pinError" class="error tiny" hidden>Incorrect PIN. Try again.</p>
+      <p class="muted tiny">This is a light client-side gate — it only deters curious students who guess <code>host.html</code>.</p>
+    </div>
+  </div>
+
+  <!-- ===================== HOST APP ===================== -->
+  <div id="app" hidden>
+    <div id="setupBanner" class="banner setup" hidden></div>
+
+    <header class="topbar">
+      <div class="brand">Recall Vote<span class="brand-sub">host</span></div>
+      <div class="top-actions">
+        <span class="inline">
+          <label for="roomInput">Room</label>
+          <input id="roomInput" class="text-input text-input-sm" maxlength="32" autocomplete="off" aria-label="Room code">
+          <button id="applyRoomBtn" class="btn btn-ghost btn-sm">Apply</button>
+        </span>
+        <button id="lockBtn" class="btn btn-ghost btn-sm">Lock</button>
+      </div>
+    </header>
+
+    <main class="grid">
+      <!-- ============ SETUP COLUMN ============ -->
+      <section class="col">
+        <div class="card">
+          <h2 class="card-title">1 · Lesson objective</h2>
+          <input id="objectiveInput" class="text-input" maxlength="140" autocomplete="off" placeholder="e.g. Explain how plants turn light into chemical energy" aria-label="Lesson objective">
+          <p class="muted tiny">Published straight to student screens in large, high-contrast text.</p>
+        </div>
+
+        <div class="card">
+          <h2 class="card-title">2 · Questions</h2>
+          <div class="tabs">
+            <button class="tab active" data-tab="write" type="button">Quick-write</button>
+            <button class="tab" data-tab="import" type="button">Import JSON</button>
+          </div>
+
+          <div id="tab-write" class="tabpanel">
+            <div id="editorList" class="editor-list"></div>
+            <button id="addQBtn" class="btn btn-ghost btn-sm" type="button">+ Add question (max 5)</button>
+          </div>
+
+          <div id="tab-import" class="tabpanel" hidden>
+            <label class="field-label" for="jsonText">Paste a JSON array of questions</label>
+            <textarea id="jsonText" class="text-area" rows="6" placeholder='[{"question":"What gas do plants absorb?","options":["Oxygen","Carbon dioxide","Nitrogen","Helium"],"correctIndex":1}]'></textarea>
+            <p></p>
+            <button id="loadPasteBtn" class="btn btn-ghost btn-sm" type="button">Load pasted JSON</button>
+
+            <hr class="hr">
+            <label class="field-label" for="jsonFile">…or upload a local .json file</label>
+            <input id="jsonFile" class="file-input" type="file" accept="application/json,.json">
+
+            <hr class="hr">
+            <label class="field-label" for="jsonUrl">…or paste a public URL to a JSON question bank</label>
+            <div class="row">
+              <input id="jsonUrl" class="text-input" type="url" placeholder="https://example.com/questions.json" aria-label="JSON question bank URL">
+              <button id="loadUrlBtn" class="btn btn-ghost btn-sm" type="button">Fetch</button>
+            </div>
+            <p id="importStatus" class="muted tiny"></p>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2 class="card-title">3 · Publish</h2>
+          <button id="publishBtn" class="btn btn-primary btn-lg btn-block" type="button">Publish / Start lesson</button>
+          <p class="muted tiny">Publishing clears all previous responses for this room after a confirmation.</p>
+          <p id="publishStatus" class="muted tiny"></p>
+        </div>
+      </section>
+
+      <!-- ============ LIVE COLUMN ============ -->
+      <section class="col">
+        <div class="card">
+          <div class="card-head">
+            <h2 class="card-title">Live session</h2>
+            <span id="statusPill" class="pill">No lesson</span>
+          </div>
+          <div class="toggles">
+            <label class="switch"><input type="checkbox" id="tglResults"><span class="switch-track"></span><span class="switch-label">Show results</span></label>
+            <label class="switch"><input type="checkbox" id="tglReveal"><span class="switch-track"></span><span class="switch-label">Reveal answer</span></label>
+            <label class="switch"><input type="checkbox" id="tglAnswers"><span class="switch-track"></span><span class="switch-label">Live answer list</span></label>
+            <label class="switch"><input type="checkbox" id="tglClose"><span class="switch-track"></span><span class="switch-label" id="closeLabel">Close voting</span></label>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2 class="card-title">Response counter</h2>
+          <p id="counter" class="counter">No lesson published yet.</p>
+          <p class="muted tiny">Shown while voting is open — no bars, so students can't copy the majority.</p>
+        </div>
+
+        <div id="resultsCard" class="card" hidden>
+          <div class="card-head">
+            <h2 class="card-title">Results</h2>
+            <span class="inline">
+              <label for="qSelect" class="muted tiny">Showing</label>
+              <select id="qSelect" class="select" aria-label="Question to display"></select>
+            </span>
+          </div>
+          <div id="resultsWrap" class="results"></div>
+          <p id="resultsEmpty" class="muted">Publish a lesson to see results.</p>
+        </div>
+
+        <div id="answersCard" class="card" hidden>
+          <h2 class="card-title">Live answer list</h2>
+          <div id="answersWrap" class="answers"></div>
+        </div>
+
+        <div class="card">
+          <h2 class="card-title">Export</h2>
+          <button id="exportBtn" class="btn btn-ghost btn-sm" type="button">Export CSV</button>
+          <p class="muted tiny">Downloads this session's answers, including nicknames and correctness.</p>
+        </div>
+      </section>
+    </main>
+
+    <div class="join-badge">
+      <div class="join-badge-room">Room: <span id="badgeRoom">today</span></div>
+      <div class="join-badge-url" id="badgeUrl"></div>
+      <button id="copyUrlBtn" class="btn btn-primary btn-sm" type="button">Copy join URL</button>
+    </div>
+
+    <p id="toast" class="toast" hidden></p>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import { getDatabase, ref, onValue, update, set, remove } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+    import { firebaseConfig, DEFAULT_ROOM, isFirebaseConfigured } from "./firebase-config.js";
+
+    // Change this to any PIN you like. It only guards the host page locally.
+    const HOST_PIN = "2468";
+
+    const $ = (id) => document.getElementById(id);
+    const els = {
+      pinGate: $("pinGate"), pinInput: $("pinInput"), pinBtn: $("pinBtn"), pinError: $("pinError"),
+      app: $("app"), setupBanner: $("setupBanner"),
+      roomInput: $("roomInput"), applyRoomBtn: $("applyRoomBtn"), lockBtn: $("lockBtn"),
+      objectiveInput: $("objectiveInput"),
+      editorList: $("editorList"), addQBtn: $("addQBtn"),
+      jsonText: $("jsonText"), loadPasteBtn: $("loadPasteBtn"), jsonFile: $("jsonFile"),
+      jsonUrl: $("jsonUrl"), loadUrlBtn: $("loadUrlBtn"), importStatus: $("importStatus"),
+      publishBtn: $("publishBtn"), publishStatus: $("publishStatus"),
+      statusPill: $("statusPill"),
+      tglResults: $("tglResults"), tglReveal: $("tglReveal"), tglAnswers: $("tglAnswers"),
+      tglClose: $("tglClose"), closeLabel: $("closeLabel"),
+      counter: $("counter"),
+      resultsCard: $("resultsCard"), resultsWrap: $("resultsWrap"), resultsEmpty: $("resultsEmpty"), qSelect: $("qSelect"),
+      answersCard: $("answersCard"), answersWrap: $("answersWrap"),
+      exportBtn: $("exportBtn"),
+      badgeRoom: $("badgeRoom"), badgeUrl: $("badgeUrl"), copyUrlBtn: $("copyUrlBtn"),
+      toast: $("toast"),
+    };
+
+    const params = new URLSearchParams(location.search);
+    let room = DEFAULT_ROOM;
+    let db = null;
+    let unsubs = [];
+
+    // live data
+    let publishedQuestions = [];
+    let responses = {};
+    let votingOpen = true;
+    let selectedQ = 0;
+
+    // projector toggles (local only)
+    let showResults = false;
+    let revealAnswer = false;
+    let showAnswerList = false;
+
+    // editor state
+    let editorQuestions = [blankQ()];
+    let resultsSig = null;
+    let rowRefs = [];
+
+    /* ---------------- helpers ---------------- */
+    function blankQ() {
+      return { question: "", options: ["", "", "", ""], correctIndex: 0 };
+    }
+    const letter = (i) => (i < 26 ? String.fromCharCode(65 + i) : String(i + 1));
+    const numKey = (k) => {
+      const n = parseInt(String(k).replace(/\D/g, ""), 10);
+      return isNaN(n) ? 0 : n;
+    };
+    function cleanText(v) {
+      return String(v == null ? "" : v)
+        .replace(/\s*\n\s*/g, " ")
+        .replace(/\{\{\}\}/g, "_____")
+        .replace(/\s{2,}/g, " ")
+        .trim();
+    }
+    function clampIndex(i, len) {
+      return Number.isFinite(i) && i >= 0 && i < len ? i : 0;
+    }
+
+    let toastTimer = null;
+    function toast(msg) {
+      els.toast.textContent = msg;
+      els.toast.hidden = false;
+      els.toast.classList.add("show");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        els.toast.classList.remove("show");
+        els.toast.hidden = true;
+      }, 2400);
+    }
+    function joinUrl(roomId) {
+      const base = location.origin + location.pathname.replace(/host\.html?$/i, "index.html");
+      return base + "?room=" + encodeURIComponent(roomId);
+    }
+
+    /* ---------------- boot / PIN ---------------- */
+    if (sessionStorage.getItem("lc_host_unlocked") === "1") {
+      boot();
+    } else {
+      els.pinGate.hidden = false;
+      els.pinBtn.addEventListener("click", tryUnlock);
+      els.pinInput.addEventListener("keydown", (e) => { if (e.key === "Enter") tryUnlock(); });
+    }
+
+    function tryUnlock() {
+      if (els.pinInput.value.trim() === HOST_PIN) {
+        sessionStorage.setItem("lc_host_unlocked", "1");
+        boot();
+      } else {
+        els.pinError.hidden = false;
+        els.pinInput.value = "";
+        els.pinInput.focus();
+      }
+    }
+
+    function boot() {
+      els.pinGate.hidden = true;
+      els.app.hidden = false;
+
+      if (!isFirebaseConfigured()) {
+        els.setupBanner.hidden = false;
+        els.setupBanner.textContent =
+          "Setup needed: paste your Firebase credentials into firebase-config.js. See README.md for the 5-minute guide.";
+        return;
+      }
+      try {
+        db = getDatabase(initializeApp(firebaseConfig));
+      } catch (e) {
+        els.setupBanner.hidden = false;
+        els.setupBanner.textContent = "Firebase could not start: " + String((e && e.message) || e);
+        return;
+      }
+
+      room = (params.get("room") || localStorage.getItem("lc_room") || DEFAULT_ROOM).trim() || DEFAULT_ROOM;
+      els.roomInput.value = room;
+      renderEditor();
+      wireEvents();
+      startRoom(room);
+    }
+
+    function wireEvents() {
+      // tabs
+      document.querySelectorAll(".tab").forEach((tab) => {
+        tab.addEventListener("click", () => {
+          document.querySelectorAll(".tab").forEach((t) => t.classList.toggle("active", t === tab));
+          $("tab-write").hidden = tab.dataset.tab !== "write";
+          $("tab-import").hidden = tab.dataset.tab !== "import";
+        });
+      });
+
+      // editor: typing
+      els.editorList.addEventListener("input", (e) => {
+        const block = e.target.closest(".q-block");
+        if (!block) return;
+        const qi = Number(block.dataset.qi);
+        const field = e.target.dataset.field;
+        if (field === "question") editorQuestions[qi].question = e.target.value;
+        else if (field === "option") editorQuestions[qi].options[Number(e.target.dataset.oi)] = e.target.value;
+      });
+      // editor: correct answer radio
+      els.editorList.addEventListener("change", (e) => {
+        if (e.target.dataset.field === "correct") {
+          const block = e.target.closest(".q-block");
+          editorQuestions[Number(block.dataset.qi)].correctIndex = Number(e.target.dataset.oi);
+        }
+      });
+      // editor: add/remove buttons
+      els.editorList.addEventListener("click", (e) => {
+        const btn = e.target.closest("button[data-action]");
+        if (!btn) return;
+        const block = btn.closest(".q-block");
+        const qi = Number(block.dataset.qi);
+        const q = editorQuestions[qi];
+        const action = btn.dataset.action;
+        if (action === "removeQuestion") {
+          editorQuestions.splice(qi, 1);
+          renderEditor();
+        } else if (action === "addOption") {
+          if (q.options.length < 4) { q.options.push(""); renderEditor(); }
+        } else if (action === "removeOption") {
+          q.options.splice(Number(btn.dataset.oi), 1);
+          q.correctIndex = clampIndex(q.correctIndex, q.options.length);
+          renderEditor();
+        }
+      });
+      els.addQBtn.addEventListener("click", () => {
+        if (editorQuestions.length >= 5) { toast("Maximum 5 questions."); return; }
+        editorQuestions.push(blankQ());
+        renderEditor();
+      });
+
+      // import
+      els.loadPasteBtn.addEventListener("click", () => {
+        try { applyImported(JSON.parse(els.jsonText.value)); }
+        catch (e) { setImportStatus("Invalid JSON: " + e.message, true); }
+      });
+      els.jsonFile.addEventListener("change", () => {
+        const file = els.jsonFile.files && els.jsonFile.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          try { applyImported(JSON.parse(reader.result)); }
+          catch (e) { setImportStatus("Invalid JSON file: " + e.message, true); }
+        };
+        reader.readAsText(file);
+      });
+      els.loadUrlBtn.addEventListener("click", async () => {
+        const url = els.jsonUrl.value.trim();
+        if (!url) return;
+        setImportStatus("Fetching…", false);
+        try {
+          const res = await fetch(url, { cache: "no-store" });
+          if (!res.ok) throw new Error("HTTP " + res.status);
+          applyImported(await res.json());
+        } catch (e) {
+          setImportStatus("Could not fetch URL: " + e.message + " (the host of that URL must allow CORS.)", true);
+        }
+      });
+
+      // publish
+      els.publishBtn.addEventListener("click", publishLesson);
+
+      // toggles
+      els.tglResults.addEventListener("change", () => { showResults = els.tglResults.checked; renderLive(); });
+      els.tglReveal.addEventListener("change", () => { revealAnswer = els.tglReveal.checked; if (showResults) renderResults(); });
+      els.tglAnswers.addEventListener("change", () => { showAnswerList = els.tglAnswers.checked; renderLive(); });
+      els.tglClose.addEventListener("change", async () => {
+        const open = !els.tglClose.checked;
+        try {
+          await update(ref(db, `rooms/${room}/state`), { votingOpen: open });
+        } catch (e) {
+          toast("Could not update voting state.");
+          els.tglClose.checked = votingOpen; // revert (votingOpen unchanged since write failed)
+        }
+      });
+
+      els.qSelect.addEventListener("change", () => { selectedQ = Number(els.qSelect.value) || 0; renderResults(); renderAnswerList(); });
+
+      els.exportBtn.addEventListener("click", exportCSV);
+
+      els.copyUrlBtn.addEventListener("click", async () => {
+        const url = joinUrl(room);
+        try { await navigator.clipboard.writeText(url); toast("Join URL copied ✓"); }
+        catch (e) { toast("Copy failed — select the URL manually."); }
+      });
+
+      els.applyRoomBtn.addEventListener("click", () => {
+        const value = els.roomInput.value.trim().replace(/[^A-Za-z0-9_-]/g, "");
+        if (!value) { toast("Use letters, numbers, - or _ only."); return; }
+        els.roomInput.value = value;
+        startRoom(value);
+        toast('Room set to "' + value + '"');
+      });
+      els.roomInput.addEventListener("keydown", (e) => { if (e.key === "Enter") els.applyRoomBtn.click(); });
+
+      els.lockBtn.addEventListener("click", () => {
+        sessionStorage.removeItem("lc_host_unlocked");
+        location.reload();
+      });
+    }
+
+    /* ---------------- room binding ---------------- */
+    function startRoom(newRoom) {
+      room = newRoom;
+      localStorage.setItem("lc_room", room);
+      els.badgeRoom.textContent = room;
+      els.badgeUrl.textContent = joinUrl(room);
+      els.roomInput.value = room;
+
+      publishedQuestions = [];
+      responses = {};
+      selectedQ = 0;
+      resultsSig = null;
+      rowRefs = [];
+
+      unsubs.forEach((u) => { try { u(); } catch (e) {} });
+      unsubs = [];
+
+      const onErr = (e) => toast("Read error: " + String((e && e.message) || e) + " — check your rules.");
+
+      unsubs.push(onValue(ref(db, `rooms/${room}/questions`), (snap) => {
+        const val = snap.val() || {};
+        publishedQuestions = Object.keys(val).sort((a, b) => numKey(a) - numKey(b)).map((k) => val[k]);
+        renderLive();
+      }, onErr));
+
+      unsubs.push(onValue(ref(db, `rooms/${room}/lesson`), (snap) => {
+        const lesson = snap.val() || {};
+        if (!els.objectiveInput.value && document.activeElement !== els.objectiveInput && lesson.objective) {
+          els.objectiveInput.value = lesson.objective;
+        }
+        renderLive();
+      }, onErr));
+
+      unsubs.push(onValue(ref(db, `rooms/${room}/state`), (snap) => {
+        const st = snap.val() || {};
+        votingOpen = st.votingOpen === undefined ? true : !!st.votingOpen;
+        els.tglClose.checked = !votingOpen;
+        els.closeLabel.textContent = votingOpen ? "Close voting" : "Reopen voting";
+        renderLive();
+      }, onErr));
+
+      unsubs.push(onValue(ref(db, `rooms/${room}/responses`), (snap) => {
+        responses = snap.val() || {};
+        renderLive();
+      }, onErr));
+
+      renderLive();
+    }
+
+    /* ---------------- editor ---------------- */
+    function renderEditor() {
+      els.editorList.replaceChildren();
+      editorQuestions.forEach((q, qi) => {
+        const block = document.createElement("div");
+        block.className = "q-block";
+        block.dataset.qi = qi;
+
+        const head = document.createElement("div");
+        head.className = "q-block-head";
+        const num = document.createElement("span");
+        num.className = "q-num";
+        num.textContent = "Question " + (qi + 1);
+        const del = document.createElement("button");
+        del.type = "button";
+        del.className = "btn btn-ghost btn-xs";
+        del.textContent = "Remove";
+        del.dataset.action = "removeQuestion";
+        del.disabled = editorQuestions.length <= 1;
+        head.append(num, del);
+        block.appendChild(head);
+
+        const text = document.createElement("textarea");
+        text.className = "text-area";
+        text.rows = 2;
+        text.placeholder = "Question text";
+        text.value = q.question;
+        text.dataset.field = "question";
+        block.appendChild(text);
+
+        const opts = document.createElement("div");
+        opts.className = "editor-options";
+        q.options.forEach((opt, oi) => {
+          const row = document.createElement("div");
+          row.className = "editor-option-row";
+
+          const radio = document.createElement("input");
+          radio.type = "radio";
+          radio.name = "correct-" + qi;
+          radio.checked = q.correctIndex === oi;
+          radio.dataset.field = "correct";
+          radio.dataset.oi = oi;
+          radio.title = "Mark as the correct answer";
+
+          const badge = document.createElement("span");
+          badge.className = "opt-letter small";
+          badge.textContent = letter(oi);
+
+          const input = document.createElement("input");
+          input.className = "text-input";
+          input.placeholder = "Option " + letter(oi);
+          input.value = opt;
+          input.dataset.field = "option";
+          input.dataset.oi = oi;
+
+          row.append(radio, badge, input);
+
+          if (q.options.length > 2) {
+            const rm = document.createElement("button");
+            rm.type = "button";
+            rm.className = "btn btn-ghost btn-xs";
+            rm.textContent = "×";
+            rm.title = "Remove this option";
+            rm.dataset.action = "removeOption";
+            rm.dataset.oi = oi;
+            row.appendChild(rm);
+          }
+          opts.appendChild(row);
+        });
+        block.appendChild(opts);
+
+        if (q.options.length < 4) {
+          const add = document.createElement("button");
+          add.type = "button";
+          add.className = "btn btn-ghost btn-xs";
+          add.textContent = "+ Add option";
+          add.dataset.action = "addOption";
+          block.appendChild(add);
+        }
+        els.editorList.appendChild(block);
+      });
+    }
+
+    /* ---------------- import / normalize ---------------- */
+    function applyImported(raw) {
+      const list = normalizeImport(raw);
+      if (!list.length) {
+        setImportStatus("No valid questions found. Expected an array of { question, options: [...], correctIndex } (2–5 items).", true);
+        return;
+      }
+      editorQuestions = list.slice(0, 5);
+      renderEditor();
+      setImportStatus("Loaded " + editorQuestions.length + " question(s) into the editor. Review them, then Publish.", false);
+      toast("Questions loaded into the editor");
+    }
+
+    function normalizeImport(raw) {
+      let arr = raw;
+      if (arr && !Array.isArray(arr) && Array.isArray(arr.questions)) arr = arr.questions;
+      if (!Array.isArray(arr)) return [];
+      return arr
+        .map((item) => {
+          if (typeof item === "string") return { question: cleanText(item), options: [], correctIndex: 0 };
+          if (!item || typeof item !== "object") return null;
+          const rawOpts = item.options || item.choices || item.answers || [];
+          const options = (Array.isArray(rawOpts) ? rawOpts : []).map(cleanText).filter((o) => o.length > 0);
+          const rawCorrect = item.correctIndex ?? item.correct ?? item.answer ?? item.answerIndex ?? 0;
+          return {
+            question: cleanText(item.question ?? item.q ?? item.text ?? item.prompt),
+            options,
+            correctIndex: clampIndex(Number(rawCorrect), options.length),
+          };
+        })
+        .filter((q) => q && q.question && q.options.length >= 2);
+    }
+
+    function setImportStatus(msg, isError) {
+      els.importStatus.textContent = msg;
+      els.importStatus.style.color = isError ? "var(--danger)" : "var(--muted)";
+    }
+
+    /* ---------------- publish ---------------- */
+    function cleanForPublish(q) {
+      const options = [];
+      let correctIndex = 0;
+      q.options.forEach((opt, oi) => {
+        const t = cleanText(opt);
+        if (t) {
+          if (oi === q.correctIndex) correctIndex = options.length;
+          options.push(t);
+        }
+      });
+      return { question: cleanText(q.question), options, correctIndex };
+    }
+
+    async function publishLesson() {
+      const cleaned = editorQuestions.map(cleanForPublish);
+      const bad = cleaned.findIndex((q) => !q.question || q.options.length < 2);
+      if (!cleaned.length) { setPublishStatus("Add at least one question first.", true); return; }
+      if (bad !== -1) { setPublishStatus("Question " + (bad + 1) + " needs a prompt and at least 2 options.", true); return; }
+      if (!confirm('Publish this lesson to room "' + room + '" and clear all previous responses?')) return;
+
+      const objective = els.objectiveInput.value.trim();
+      const qObj = {};
+      cleaned.forEach((q, i) => { qObj["q" + i] = q; });
+
+      try {
+        await update(ref(db, `rooms/${room}/state`), { votingOpen: false });
+        await remove(ref(db, `rooms/${room}/responses`));
+        await set(ref(db, `rooms/${room}/questions`), qObj);
+        await update(ref(db, `rooms/${room}/lesson`), { objective, updatedAt: Date.now(), questionCount: cleaned.length });
+        await update(ref(db, `rooms/${room}/state`), { votingOpen: true, publishedAt: Date.now() });
+        setPublishStatus("Published " + cleaned.length + " question(s) to \"" + room + "\". Students are live.", false);
+        toast("Lesson published ✓");
+      } catch (e) {
+        setPublishStatus("Publish failed: " + String((e && e.message) || e), true);
+      }
+    }
+
+    function setPublishStatus(msg, isError) {
+      els.publishStatus.textContent = msg;
+      els.publishStatus.style.color = isError ? "var(--danger)" : "var(--muted)";
+    }
+
+    /* ---------------- live rendering ---------------- */
+    function countAnswered(qi) {
+      let n = 0;
+      Object.values(responses).forEach((r) => {
+        if (r && r.answers && r.answers["q" + qi] !== undefined) n++;
+      });
+      return n;
+    }
+
+    function renderLive() {
+      // status pill
+      if (!publishedQuestions.length) {
+        els.statusPill.textContent = "No lesson";
+        els.statusPill.className = "pill";
+      } else if (votingOpen) {
+        els.statusPill.textContent = "Voting open";
+        els.statusPill.className = "pill pill-open";
+      } else {
+        els.statusPill.textContent = "Voting closed";
+        els.statusPill.className = "pill pill-closed";
+      }
+
+      // response counter
+      if (!publishedQuestions.length) {
+        els.counter.textContent = "No lesson published yet.";
+      } else {
+        els.counter.textContent = publishedQuestions
+          .map((_q, i) => countAnswered(i) + " completed Q" + (i + 1))
+          .join(" · ");
+      }
+
+      // results
+      els.resultsCard.hidden = !showResults;
+      syncQSelect();
+      if (showResults) renderResults();
+
+      // answer list
+      els.answersCard.hidden = !showAnswerList;
+      if (showAnswerList) renderAnswerList();
+    }
+
+    function syncQSelect() {
+      const n = publishedQuestions.length;
+      if (els.qSelect.options.length !== n) {
+        els.qSelect.replaceChildren();
+        for (let i = 0; i < n; i++) {
+          const opt = document.createElement("option");
+          opt.value = String(i);
+          opt.textContent = "Q" + (i + 1);
+          els.qSelect.appendChild(opt);
+        }
+      }
+      if (selectedQ >= n) selectedQ = Math.max(0, n - 1);
+      els.qSelect.value = String(selectedQ);
+    }
+
+    function renderResults() {
+      const q = publishedQuestions[selectedQ];
+      els.resultsEmpty.hidden = !!q;
+      if (!q) {
+        els.resultsWrap.replaceChildren();
+        resultsSig = null;
+        rowRefs = [];
+        return;
+      }
+
+      const sig = selectedQ + "|" + q.question + "|" + (q.options || []).join("|");
+      if (sig !== resultsSig) {
+        resultsSig = sig;
+        rowRefs = [];
+        els.resultsWrap.replaceChildren();
+        (q.options || []).forEach((opt, oi) => {
+          const row = document.createElement("div");
+          row.className = "result-row";
+
+          const top = document.createElement("div");
+          top.className = "result-top";
+          const badge = document.createElement("span");
+          badge.className = "opt-letter";
+          badge.textContent = letter(oi);
+          const label = document.createElement("span");
+          label.className = "result-label";
+          label.textContent = cleanText(opt);
+          const value = document.createElement("span");
+          value.className = "result-value";
+          value.textContent = "0 · 0%";
+          top.append(badge, label, value);
+
+          const track = document.createElement("div");
+          track.className = "bar-track";
+          const fill = document.createElement("div");
+          fill.className = "bar-fill";
+          track.appendChild(fill);
+
+          row.append(top, track);
+          els.resultsWrap.appendChild(row);
+          rowRefs.push({ row, fill, value });
+        });
+        // Force a reflow so the bars animate from 0% to their value.
+        void els.resultsWrap.offsetWidth;
+      }
+
+      const counts = (q.options || []).map(() => 0);
+      let total = 0;
+      Object.values(responses).forEach((r) => {
+        if (!r || !r.answers) return;
+        const v = r.answers["q" + selectedQ];
+        if (v === undefined) return;
+        const oi = Number(v);
+        if (oi >= 0 && oi < counts.length) { counts[oi]++; total++; }
+      });
+
+      counts.forEach((c, oi) => {
+        const pct = total ? Math.round((c / total) * 100) : 0;
+        const ref = rowRefs[oi];
+        if (!ref) return;
+        ref.fill.style.width = pct + "%";
+        ref.value.textContent = c + " · " + pct + "%";
+        ref.row.classList.toggle("is-correct", revealAnswer && oi === q.correctIndex);
+      });
+    }
+
+    function renderAnswerList() {
+      const q = publishedQuestions[selectedQ];
+      els.answersWrap.replaceChildren();
+      if (!q) return;
+
+      const rows = [];
+      Object.entries(responses).forEach(([, r]) => {
+        if (!r || !r.answers) return;
+        const v = r.answers["q" + selectedQ];
+        if (v === undefined) return;
+        rows.push({ name: ((r.name || "").trim()) || "Anonymous", oi: Number(v) });
+      });
+      rows.sort((a, b) => a.name.localeCompare(b.name));
+
+      if (!rows.length) {
+        const p = document.createElement("p");
+        p.className = "muted";
+        p.textContent = "No answers yet.";
+        els.answersWrap.appendChild(p);
+        return;
+      }
+      rows.forEach((r) => {
+        const el = document.createElement("div");
+        el.className = "answer-row";
+        const name = document.createElement("span");
+        name.className = "answer-name";
+        name.textContent = r.name;
+        const ltr = document.createElement("span");
+        ltr.className = "answer-letter";
+        ltr.textContent = letter(r.oi);
+        el.append(name, ltr);
+        els.answersWrap.appendChild(el);
+      });
+    }
+
+    /* ---------------- CSV export ---------------- */
+    function csvCell(value) {
+      return '"' + String(value == null ? "" : value).replace(/"/g, '""') + '"';
+    }
+
+    function exportCSV() {
+      if (!publishedQuestions.length) { toast("Nothing to export yet."); return; }
+      const lines = [["Student", "Student ID", "Question #", "Question", "Response", "Response text", "Correct?"].map(csvCell).join(",")];
+
+      Object.entries(responses).forEach(([sid, r]) => {
+        const name = ((r && r.name) || "").trim() || "Anonymous";
+        publishedQuestions.forEach((q, i) => {
+          const v = r && r.answers ? r.answers["q" + i] : undefined;
+          const oi = v === undefined ? -1 : Number(v);
+          const ltr = oi >= 0 ? letter(oi) : "";
+          const text = oi >= 0 && q.options[oi] !== undefined ? q.options[oi] : "";
+          lines.push([
+            name, sid, i + 1, cleanText(q.question), ltr, text, oi === q.correctIndex ? "Yes" : "No",
+          ].map(csvCell).join(","));
+        });
+      });
+
+      const blob = new Blob([lines.join("\r\n")], { type: "text/csv;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      const stamp = new Date().toISOString().slice(0, 19).replace(/[:T]/g, "-");
+      a.href = url;
+      a.download = "recall-vote-" + room + "-" + stamp + ".csv";
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      toast("CSV downloaded");
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,501 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light">
+<title>Class Vote — Student</title>
+<style>
+  :root {
+    --bg: #eef1f7;
+    --card: #ffffff;
+    --ink: #0b1220;
+    --muted: #5a6478;
+    --line: #d6dce8;
+    --primary: #1d4ed8;
+    --primary-ink: #ffffff;
+    --ok: #15803d;
+    --ok-bg: #dcfce7;
+    --warn: #b45309;
+    --danger: #b91c1c;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    font-size: 18px;
+    line-height: 1.45;
+    -webkit-text-size-adjust: 100%;
+  }
+  .topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 10px 16px;
+    background: #0b1220;
+    color: #fff;
+  }
+  .brand { font-weight: 700; letter-spacing: .2px; font-size: 1rem; }
+  .room-badge {
+    font-size: .85rem;
+    font-weight: 600;
+    background: rgba(255,255,255,.14);
+    padding: 4px 10px;
+    border-radius: 999px;
+    white-space: nowrap;
+  }
+
+  .objective {
+    background: #0b1220;
+    color: #ffffff;
+    border-left: 10px solid var(--primary);
+    padding: 18px 18px 20px;
+    position: sticky;
+    top: 0;
+    z-index: 5;
+  }
+  .objective-label {
+    display: block;
+    text-transform: uppercase;
+    letter-spacing: .14em;
+    font-size: .72rem;
+    font-weight: 700;
+    color: #93c5fd;
+    margin-bottom: 6px;
+  }
+  .objective-text {
+    margin: 0;
+    font-size: clamp(1.25rem, 5vw, 1.7rem);
+    font-weight: 800;
+    line-height: 1.25;
+  }
+
+  .wrap { max-width: 720px; margin: 0 auto; padding: 18px 14px 60px; }
+
+  .banner {
+    border-radius: 12px;
+    padding: 14px 16px;
+    margin: 14px auto;
+    max-width: 720px;
+    font-weight: 600;
+  }
+  .banner.setup { background: #fff7ed; border: 2px solid #fdba74; color: var(--warn); }
+  .banner.closed { background: var(--ok-bg); border: 2px solid #86efac; color: var(--ok); text-align: center; }
+
+  .card {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    padding: 20px;
+    box-shadow: 0 1px 3px rgba(15,23,42,.06);
+  }
+  .join-title { margin: 0 0 6px; font-size: 1.4rem; }
+  .muted { color: var(--muted); }
+  .tiny { font-size: .85rem; }
+  .field-label {
+    display: block;
+    font-weight: 700;
+    font-size: .9rem;
+    margin: 16px 0 6px;
+  }
+  .text-input {
+    width: 100%;
+    font-size: 1.1rem;
+    padding: 14px 14px;
+    border: 2px solid var(--line);
+    border-radius: 12px;
+    background: #fff;
+    color: var(--ink);
+  }
+  .text-input:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 4px rgba(29,78,216,.15); }
+
+  .join-actions { display: flex; gap: 10px; margin-top: 16px; flex-wrap: wrap; }
+  .btn {
+    font-family: inherit;
+    font-size: 1.05rem;
+    font-weight: 700;
+    border-radius: 12px;
+    border: 2px solid transparent;
+    padding: 12px 18px;
+    cursor: pointer;
+    transition: transform .04s ease, background .15s ease;
+  }
+  .btn:active { transform: translateY(1px); }
+  .btn-lg { padding: 16px 22px; font-size: 1.15rem; }
+  .btn-block { width: 100%; }
+  .btn-primary { background: var(--primary); color: var(--primary-ink); }
+  .btn-primary:hover { background: #1741b6; }
+  .btn-ghost { background: #fff; color: var(--ink); border-color: var(--line); }
+  .btn-ghost:hover { background: #f3f5fa; }
+  .btn:disabled { opacity: .5; cursor: not-allowed; }
+
+  /* waiting */
+  #waitingPanel { text-align: center; padding: 40px 20px; }
+  .spinner {
+    width: 44px; height: 44px; margin: 0 auto 14px;
+    border: 5px solid var(--line); border-top-color: var(--primary);
+    border-radius: 50%; animation: spin 1s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* progress */
+  .progress-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; flex-wrap: wrap; }
+  .progress-text { font-weight: 800; font-size: 1.05rem; }
+  .dots { display: flex; gap: 6px; }
+  .dot { width: 12px; height: 12px; border-radius: 50%; background: var(--line); }
+  .dot.done { background: var(--ok); }
+
+  .q-card {
+    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    padding: 18px;
+    margin-bottom: 16px;
+    box-shadow: 0 1px 3px rgba(15,23,42,.05);
+  }
+  .q-head { display: flex; gap: 12px; align-items: flex-start; margin-bottom: 14px; }
+  .q-num {
+    flex: none;
+    background: #0b1220; color: #fff;
+    font-weight: 800; font-size: .85rem;
+    padding: 4px 10px; border-radius: 999px;
+    margin-top: 3px;
+  }
+  .q-text { margin: 0; font-size: 1.25rem; font-weight: 700; line-height: 1.35; }
+
+  .options { display: grid; gap: 10px; }
+  .option {
+    display: flex; align-items: center; gap: 14px;
+    width: 100%; text-align: left;
+    font-family: inherit; font-size: 1.15rem; font-weight: 600;
+    background: #fff; color: var(--ink);
+    border: 2px solid #c7d0e0; border-radius: 14px;
+    padding: 16px; min-height: 64px; cursor: pointer;
+    transition: background .12s ease, border-color .12s ease, color .12s ease;
+  }
+  .option:hover:not(:disabled) { border-color: var(--primary); background: #f2f6ff; }
+  .opt-letter {
+    flex: none;
+    width: 40px; height: 40px;
+    display: inline-flex; align-items: center; justify-content: center;
+    border-radius: 10px; background: #eef1f7; color: var(--ink);
+    font-weight: 800; font-size: 1.05rem;
+  }
+  .opt-text { flex: 1; }
+  .option.selected { background: var(--primary); border-color: var(--primary); color: #fff; }
+  .option.selected .opt-letter { background: rgba(255,255,255,.22); color: #fff; }
+  .option:disabled { cursor: not-allowed; opacity: .85; }
+
+  .saved-msg {
+    margin: 14px 0 0;
+    color: var(--ok); font-weight: 700; font-size: 1rem;
+  }
+  .done-note { margin-top: 18px; text-align: center; font-weight: 700; color: var(--ok); }
+
+  #fatal {
+    max-width: 720px; margin: 30px auto; padding: 20px;
+    background: #fef2f2; border: 2px solid #fca5a5; color: var(--danger);
+    border-radius: 12px;
+  }
+
+  .toast {
+    position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%) translateY(10px);
+    background: #0b1220; color: #fff; padding: 12px 18px; border-radius: 999px;
+    font-weight: 700; opacity: 0; transition: opacity .2s ease, transform .2s ease;
+    pointer-events: none; z-index: 50;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+</style>
+</head>
+<body>
+  <div class="topbar">
+    <div class="brand">Live Classroom Recall Vote</div>
+    <div id="roomBadge" class="room-badge">Room: today</div>
+  </div>
+
+  <section class="objective">
+    <span class="objective-label">Today's Lesson</span>
+    <p id="objectiveText" class="objective-text">Waiting for the teacher to start the lesson…</p>
+  </section>
+
+  <div id="setupBanner" class="banner setup" hidden></div>
+  <div id="closedBanner" class="banner closed" hidden>Voting is closed. Thanks for taking part!</div>
+
+  <main class="wrap">
+    <section id="joinPanel" class="card">
+      <h1 class="join-title">Join the class vote</h1>
+      <p class="muted">No login or email needed. Type a first name or nickname, or jump straight in anonymously.</p>
+      <label class="field-label" for="nameInput">First name / nickname (optional)</label>
+      <input id="nameInput" class="text-input" maxlength="24" autocomplete="off" placeholder="e.g. Sam" aria-label="First name or nickname">
+      <div class="join-actions">
+        <button id="joinBtn" class="btn btn-primary btn-lg">Join</button>
+        <button id="anonymousBtn" class="btn btn-ghost btn-lg">Join anonymously</button>
+      </div>
+    </section>
+
+    <section id="waitingPanel" class="card" hidden>
+      <div class="spinner" aria-hidden="true"></div>
+      <h2 style="margin:0 0 6px">Waiting for the teacher…</h2>
+      <p class="muted" id="waitingNote">The lesson hasn't started yet. This page updates on its own, so just keep it open.</p>
+    </section>
+
+    <section id="questionPanel" hidden>
+      <div class="progress-row">
+        <span id="progressText" class="progress-text"></span>
+        <div id="progressDots" class="dots" aria-hidden="true"></div>
+      </div>
+      <div id="questionsWrap"></div>
+      <p id="doneBanner" class="done-note" hidden>All done — waiting for the teacher.</p>
+    </section>
+
+    <div id="fatal" hidden></div>
+  </main>
+
+  <p id="toast" class="toast" hidden></p>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import { getDatabase, ref, onValue, update } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+    import { firebaseConfig, DEFAULT_ROOM, isFirebaseConfigured } from "./firebase-config.js";
+
+    const $ = (id) => document.getElementById(id);
+    const els = {
+      setupBanner: $("setupBanner"),
+      closedBanner: $("closedBanner"),
+      roomBadge: $("roomBadge"),
+      objectiveText: $("objectiveText"),
+      joinPanel: $("joinPanel"),
+      waitingPanel: $("waitingPanel"),
+      questionPanel: $("questionPanel"),
+      progressText: $("progressText"),
+      progressDots: $("progressDots"),
+      questionsWrap: $("questionsWrap"),
+      doneBanner: $("doneBanner"),
+      nameInput: $("nameInput"),
+      joinBtn: $("joinBtn"),
+      anonymousBtn: $("anonymousBtn"),
+      fatal: $("fatal"),
+      toast: $("toast"),
+    };
+
+    const room = (new URLSearchParams(location.search).get("room") || DEFAULT_ROOM).trim() || DEFAULT_ROOM;
+    els.roomBadge.textContent = "Room: " + room;
+
+    let db = null;
+    let studentId = null;
+    let studentName = "";
+    let joined = false;
+    let questions = [];
+    let myAnswers = {};
+    let votingOpen = true;
+
+    const letter = (i) => (i < 26 ? String.fromCharCode(65 + i) : String(i + 1));
+    const numKey = (k) => {
+      const n = parseInt(String(k).replace(/\D/g, ""), 10);
+      return isNaN(n) ? 0 : n;
+    };
+    const cleanText = (v) =>
+      String(v == null ? "" : v)
+        .replace(/\s*\n\s*/g, " ")
+        .replace(/\{\{\}\}/g, "_____")
+        .replace(/\s{2,}/g, " ")
+        .trim();
+
+    function showFatal(title, detail) {
+      els.fatal.hidden = false;
+      els.fatal.replaceChildren();
+      const h = document.createElement("h2");
+      h.textContent = title;
+      const p = document.createElement("p");
+      p.textContent = detail || "";
+      els.fatal.append(h, p);
+      els.joinPanel.hidden = true;
+      els.waitingPanel.hidden = true;
+      els.questionPanel.hidden = true;
+    }
+
+    let toastTimer = null;
+    function toast(msg) {
+      els.toast.textContent = msg;
+      els.toast.hidden = false;
+      els.toast.classList.add("show");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        els.toast.classList.remove("show");
+        els.toast.hidden = true;
+      }, 2400);
+    }
+
+    function getStudentId() {
+      const key = "lc_student_" + room;
+      let id = localStorage.getItem(key);
+      if (!id) {
+        id = (window.crypto && crypto.randomUUID)
+          ? crypto.randomUUID()
+          : "s" + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+        localStorage.setItem(key, id);
+      }
+      return id;
+    }
+
+    if (!isFirebaseConfigured()) {
+      els.setupBanner.hidden = false;
+      els.setupBanner.textContent =
+        "Setup needed: open firebase-config.js and paste your Firebase credentials. See README.md for the 5-minute guide.";
+      els.joinPanel.hidden = true;
+    } else {
+      start();
+    }
+
+    function start() {
+      try {
+        db = getDatabase(initializeApp(firebaseConfig));
+      } catch (e) {
+        showFatal("Could not start Firebase", String((e && e.message) || e));
+        return;
+      }
+
+      studentId = getStudentId();
+      studentName = localStorage.getItem("lc_name_" + room) || "";
+      els.nameInput.value = studentName;
+
+      els.joinBtn.addEventListener("click", () => join(false));
+      els.anonymousBtn.addEventListener("click", () => join(true));
+      els.nameInput.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") join(false);
+      });
+
+      const onErr = (e) =>
+        showFatal("Connection problem", "Check that your Realtime Database rules are applied. " + String((e && e.message) || e));
+
+      onValue(ref(db, `rooms/${room}/questions`), (snap) => {
+        const val = snap.val() || {};
+        questions = Object.keys(val)
+          .sort((a, b) => numKey(a) - numKey(b))
+          .map((k) => val[k]);
+        render();
+      }, onErr);
+
+      onValue(ref(db, `rooms/${room}/lesson`), (snap) => {
+        const lesson = snap.val() || {};
+        const objective = (lesson.objective || "").trim();
+        els.objectiveText.textContent = objective || "Waiting for the teacher to start the lesson…";
+        render();
+      }, onErr);
+
+      onValue(ref(db, `rooms/${room}/state`), (snap) => {
+        const st = snap.val() || {};
+        votingOpen = st.votingOpen === undefined ? true : !!st.votingOpen;
+        render();
+      }, onErr);
+
+      onValue(ref(db, `rooms/${room}/responses/${studentId}/answers`), (snap) => {
+        myAnswers = snap.val() || {};
+        render();
+      }, onErr);
+    }
+
+    function join(anonymous) {
+      joined = true;
+      studentName = anonymous ? "" : els.nameInput.value.trim().slice(0, 24);
+      localStorage.setItem("lc_name_" + room, studentName);
+      render();
+      update(ref(db, `rooms/${room}/responses/${studentId}`), {
+        name: studentName,
+        joinedAt: Date.now(),
+        updatedAt: Date.now(),
+      }).catch(() => {});
+    }
+
+    async function answer(qIndex, optionIndex) {
+      if (!joined || !votingOpen) return;
+      myAnswers[qIndex] = optionIndex;
+      render();
+      try {
+        await update(ref(db, `rooms/${room}/responses/${studentId}`), {
+          name: studentName,
+          updatedAt: Date.now(),
+          [`answers/q${qIndex}`]: optionIndex,
+        });
+      } catch (e) {
+        toast("Could not save your answer. Check your connection and try again.");
+      }
+    }
+
+    function render() {
+      const hasQuestions = questions.length > 0;
+      const showVotes = joined && hasQuestions;
+
+      els.joinPanel.hidden = joined;
+      els.waitingPanel.hidden = !(joined && !hasQuestions);
+      els.questionPanel.hidden = !showVotes;
+      els.closedBanner.hidden = !(showVotes && !votingOpen);
+
+      if (!showVotes) return;
+
+      const answered = questions.reduce((n, _q, i) => n + (myAnswers[i] !== undefined ? 1 : 0), 0);
+      els.progressText.textContent = answered + " of " + questions.length + " answered";
+      els.progressDots.replaceChildren();
+      questions.forEach((_q, i) => {
+        const dot = document.createElement("span");
+        dot.className = "dot" + (myAnswers[i] !== undefined ? " done" : "");
+        els.progressDots.appendChild(dot);
+      });
+
+      els.questionsWrap.replaceChildren();
+      questions.forEach((q, qi) => els.questionsWrap.appendChild(questionCard(q, qi)));
+
+      els.doneBanner.hidden = !(answered === questions.length && votingOpen);
+    }
+
+    function questionCard(q, qi) {
+      const card = document.createElement("div");
+      card.className = "q-card";
+
+      const head = document.createElement("div");
+      head.className = "q-head";
+      const num = document.createElement("span");
+      num.className = "q-num";
+      num.textContent = "Q" + (qi + 1);
+      const text = document.createElement("p");
+      text.className = "q-text";
+      text.textContent = cleanText(q.question);
+      head.append(num, text);
+      card.appendChild(head);
+
+      const opts = document.createElement("div");
+      opts.className = "options";
+      (Array.isArray(q.options) ? q.options : []).forEach((opt, oi) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "option";
+        if (myAnswers[qi] === oi) btn.classList.add("selected");
+        if (!votingOpen) btn.disabled = true;
+
+        const badge = document.createElement("span");
+        badge.className = "opt-letter";
+        badge.textContent = letter(oi);
+        const label = document.createElement("span");
+        label.className = "opt-text";
+        label.textContent = cleanText(opt);
+
+        btn.append(badge, label);
+        btn.addEventListener("click", () => answer(qi, oi));
+        opts.appendChild(btn);
+      });
+      card.appendChild(opts);
+
+      if (myAnswers[qi] !== undefined) {
+        const saved = document.createElement("p");
+        saved.className = "saved-msg";
+        saved.textContent = "Answer saved — waiting for teacher";
+        card.appendChild(saved);
+      }
+      return card;
+    }
+  </script>
+</body>
+</html>
